@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت صبحگاه</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6ff;color:#253047;font-family:Tahoma,sans-serif;line-height:1.8}.wrap{max-width:850px;margin:25px auto;padding:0 14px}header{background:linear-gradient(120deg,#5b5bd6,#9b65db);color:white;padding:22px;border-radius:20px}h1{margin:0;font-size:25px}.panel{background:white;border:1px solid #e4e7f0;border-radius:18px;padding:18px;margin-top:16px}label{display:block;font-weight:bold;margin:12px 0 5px}input,textarea{width:100%;font:inherit;border:1px solid #d5d9e7;border-radius:10px;padding:10px;background:#fff}textarea{min-height:80px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:bold;cursor:pointer;background:#5b5bd6;color:white}button.alt{background:#e9eaff;color:#4144a0}button.danger{background:#fff0f0;color:#b42318}.hint{font-size:13px;color:#667085;background:#f7f8fc;padding:12px;border-radius:10px}.day{border-top:1px solid #eee;margin-top:15px;padding-top:12px}@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style></head><body><main class="wrap">
+<header><h1>🛠️ پنل مدیریت صبحگاه مجازی</h1><div>مدرسه مالک اشتر و الزهرا</div></header>
+<section class="panel">
+ <p class="hint">این پنل فایل content.json را در مرورگر شما می‌سازد. پس از ذخیره، فایل را در مخزن GitHub جایگزین فایل قبلی کنید تا تغییرات برای همه دانش‌آموزان منتشر شود. این صفحه به‌تنهایی فایل‌ها را روی سایت منتشر نمی‌کند.</p>
+ <div class="row"><div><label>نام مدرسه</label><input id="school"></div><div><label>زیرعنوان صفحه</label><input id="subtitle"></div></div>
+ <div class="buttons"><button class="alt" id="load">باز کردن فایل محتوای قبلی</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+</section>
+<section class="panel">
+ <div class="row"><div><label>تاریخ برنامه (میلادی، مانند 2026-12-20)</label><input id="date" type="date"></div><div><label>عنوان روز</label><input id="label" placeholder="مثلاً برنامه یکشنبه"></div></div>
+ <label>پیام روز</label><textarea id="message"></textarea>
+ <label>مناسبت‌های روز</label><textarea id="occasion"></textarea>
+ <label>دعای روز</label><textarea id="prayer"></textarea>
+ <div class="day"><h3>📖 قرآن و تلاوت</h3><label>عنوان یا توضیح تلاوت</label><input id="quranTitle"><label>متن یا ترجمه آیه</label><textarea id="quranText"></textarea><label>لینک مستقیم فایل صوتی (MP3)</label><input id="quranUrl" placeholder="https://.../quran.mp3"></div>
+ <div class="day"><h3>🎶 سرود و همخوانی</h3><label>عنوان سرود</label><input id="anthemTitle"><label>لینک مستقیم فایل صوتی (MP3)</label><input id="anthemUrl" placeholder="https://.../anthem.mp3"></div>
+ <div class="day"><h3>🎬 کلیپ روز</h3><label>عنوان کلیپ</label><input id="videoTitle"><label>لینک کلیپ (YouTube یا لینک مستقیم MP4)</label><input id="videoUrl" placeholder="https://..."></div>
+ <div class="buttons"><button id="save">ذخیره این روز در فهرست</button><button class="alt" id="new">پاک‌کردن فرم برای روز جدید</button><button class="danger" id="remove">حذف این روز از آرشیو</button></div>
+</section>
+<section class="panel"><h3>📚 روزهای ثبت‌شده</h3><div id="list">هنوز روزی ثبت نشده است.</div><div class="buttons"><button id="export">دانلود فایل content.json برای انتشار</button></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);let data={school:"مدرسه مالک اشتر و الزهرا",subtitle:"با هم، برای ساختن فردایی روشن‌تر",days:[]};
+const ids=["date","label","message","occasion","prayer","quranTitle","quranText","quranUrl","anthemTitle","anthemUrl","videoTitle","videoUrl"];
+function readForm(){let o={};ids.forEach(k=>o[k]=$( "#"+k).value.trim());return o;}
+function fill(d){ids.forEach(k=>$("#"+k).value=d?.[k]||"");}
+function list(){ $("#list").innerHTML=data.days.length?data.days.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(d=>`<div class="day"><b>${d.label||d.date}</b> — ${d.date} <button class="alt" data-date="${d.date}">ویرایش</button></div>`).join(""):"هنوز روزی ثبت نشده است.";$("#list").querySelectorAll("button").forEach(b=>b.onclick=()=>{let d=data.days.find(x=>x.date===b.dataset.date);fill(d);window.scrollTo({top:0,behavior:"smooth"});});}
+$("#school").value=data.school;$("#subtitle").value=data.subtitle;$("#date").value=new Date().toISOString().slice(0,10);
+$("#save").onclick=()=>{let d=readForm();if(!d.date){alert("تاریخ را انتخاب کنید.");return;}let i=data.days.findIndex(x=>x.date===d.date);if(i>=0)data.days[i]=d;else data.days.push(d);data.school=$("#school").value.trim();data.subtitle=$("#subtitle").value.trim();list();alert("این روز در فهرست پنل ذخیره شد. برای انتشار، فایل JSON را دانلود و در GitHub جایگزین کنید.");};
+$("#new").onclick=()=>fill({date:new Date().toISOString().slice(0,10)});
+$("#remove").onclick=()=>{let date=$("#date").value;if(!confirm("این روز از آرشیو حذف شود؟"))return;data.days=data.days.filter(x=>x.date!==date);list();fill({});};
+$("#export").onclick=()=>{data.school=$("#school").value.trim();data.subtitle=$("#subtitle").value.trim();let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="content.json";a.click();URL.revokeObjectURL(a.href);};
+$("#load").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{data=JSON.parse(await f.text());data.days=data.days||[];$("#school").value=data.school||"";$("#subtitle").value=data.subtitle||"";list();fill({});alert("محتوای قبلی بارگذاری شد.");}catch(err){alert("فایل JSON معتبر نیست.");}};
+list();
+</script></body></html>

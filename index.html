@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صبحگاه مجازی | مالک اشتر و الزهرا</title>
+<style>
+:root{--ink:#243047;--muted:#667085;--paper:#f7f8ff;--line:#e7e9f2}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Vazirmatn",sans-serif;background:linear-gradient(145deg,#fff7ed,#f2f5ff 50%,#f0fff7);color:var(--ink);line-height:1.9}
+header{padding:34px 18px 28px;text-align:center;background:linear-gradient(120deg,#5b5bd6,#8b5cf6 55%,#ec78a8);color:white;border-radius:0 0 34px 34px;position:relative;overflow:hidden}
+header:before,header:after{content:"";position:absolute;border-radius:50%;background:#ffffff20;width:170px;height:170px}header:before{top:-85px;right:-45px}header:after{bottom:-110px;left:-30px}
+h1{font-size:clamp(27px,5vw,42px);margin:0;font-weight:900}header p{margin:6px 0 0;color:#f8edff}
+.wrap{max-width:980px;margin:22px auto;padding:0 15px}.datebar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px;box-shadow:0 6px 20px #3440540d}
+select{font:inherit;border:1px solid #d8dced;border-radius:10px;padding:8px 12px;background:white;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 8px 24px #3440540a;min-width:0}
+.card h2{font-size:19px;margin:0 0 8px;display:flex;align-items:center;gap:8px}.card p{margin:5px 0;white-space:pre-wrap}
+.wide{grid-column:1/-1}.emoji{font-size:23px}.muted{color:var(--muted);font-size:13px}
+.media{width:100%;aspect-ratio:16/9;border:0;border-radius:13px;margin-top:10px;background:#f1f3f9}
+audio{width:100%;margin-top:8px}.empty{color:#9299a8;background:#fafbff;padding:12px;border-radius:12px}
+footer{text-align:center;color:#7a8191;font-size:12px;padding:25px}
+a{color:#5b5bd6;font-weight:bold}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.datebar{align-items:flex-start}}
+</style></head>
+<body>
+<header><h1>🌈 صبحگاه مجازی</h1><p id="school">مدرسه مالک اشتر و الزهرا</p><div id="subtitle">با هم، برای ساختن فردایی روشن‌تر</div></header>
+<main class="wrap">
+ <div class="datebar"><strong id="dayLabel">برنامه امروز</strong><label>انتخاب روز: <select id="daySelect" aria-label="انتخاب برنامه روز"></select></label></div>
+ <section class="grid" id="cards"><div class="card wide">در حال بارگذاری برنامه صبحگاه…</div></section>
+</main><footer>کاری از معاونت پرورشی مدرسه مالک اشتر و الزهرا</footer>
+<script>
+const $=s=>document.querySelector(s);
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function videoBlock(url){
+ if(!url)return '<div class="empty">هنوز کلیپی برای این روز ثبت نشده است.</div>';
+ const u=url.trim();
+ const yt=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{6,})/);
+ if(yt)return `<iframe class="media" src="https://www.youtube-nocookie.com/embed/${yt[1]}" allowfullscreen loading="lazy" title="کلیپ روز"></iframe>`;
+ if(/\.(mp4|webm|ogg)(\?.*)?$/i.test(u))return `<video class="media" controls playsinline src="${safe(u)}"></video>`;
+ return `<p><a href="${safe(u)}" target="_blank" rel="noopener">▶ مشاهده کلیپ</a></p>`;
+}
+function audioBlock(url){return url?`<audio controls preload="none" src="${safe(url)}"></audio>`:'<div class="empty">فایلی برای پخش ثبت نشده است.</div>';}
+function card(icon,title,body,wide=false){return `<article class="card ${wide?'wide':''}"><h2><span class="emoji">${icon}</span>${title}</h2>${body}</article>`;}
+let data;
+function render(){
+ const sel=$("#daySelect"),day=data.days.find(x=>x.date===sel.value)||data.days[0];if(!day)return;
+ $("#dayLabel").textContent=day.label||"برنامه صبحگاه";
+ const date=day.date?new Date(day.date+"T12:00:00").toLocaleDateString("fa-IR"):"";
+ $("#cards").innerHTML=
+ card("📖","قرآن و تلاوت",`<p><b>${safe(day.quranTitle||"تلاوت روز")}</b></p><p>${safe(day.quranText||"")}</p>${audioBlock(day.quranUrl)}`)+
+ card("🎶","سرود و همخوانی",`<p>${safe(day.anthemTitle||"سرود روز")}</p>${audioBlock(day.anthemUrl)}`)+
+ card("🎬","کلیپ روز",`<p>${safe(day.videoTitle||"")}</p>${videoBlock(day.videoUrl)}`,true)+
+ card("💬","پیام روز",`<p>${safe(day.message||"")}</p>`)+
+ card("🌷","مناسبت‌های روز",`<p>${safe(day.occasion||"")}</p>`)+
+ card("🤲","دعای روز",`<p>${safe(day.prayer||"")}</p>`);
+}
+async function start(){
+ try{const r=await fetch("./content.json?updated="+Date.now());if(!r.ok)throw Error("content.json پیدا نشد");data=await r.json();
+ $("#school").textContent=data.school||"مدرسه مالک اشتر و الزهرا";$("#subtitle").textContent=data.subtitle||"";
+ data.days=(data.days||[]).sort((a,b)=>b.date.localeCompare(a.date));
+ if(!data.days.length)throw Error("هنوز برنامه‌ای ثبت نشده است.");
+ $("#daySelect").innerHTML=data.days.map(d=>`<option value="${safe(d.date)}">${safe(d.label||d.date)} — ${safe(d.date)}</option>`).join("");
+ $("#daySelect").addEventListener("change",render);render();
+ }catch(e){$("#cards").innerHTML=`<article class="card wide"><h2>⚠️ بارگذاری محتوا انجام نشد</h2><p>${safe(e.message)}</p><p>مطمئن شوید فایل content.json کنار index.html در GitHub قرار گرفته باشد.</p></article>`;}
+}start();
+</script></body></html>
